@@ -82,8 +82,14 @@ BarWidget {
     iconComponent: Component {
       Item {
         anchors.centerIn: parent
+        // The 32x32 frames hold a cat 32 wide and 20 tall (rows 6-25). Give
+        // the bar a box of that shape, so it sizes the cat like the other
+        // wide icons instead of shrinking it inside a square.
         width: Style.bar.iconCanvas
-        height: Style.bar.iconCanvas
+        height: Style.bar.iconCanvas * 20 / 32
+        // The colour effect reports a larger box than the cat; clipping keeps
+        // the bar's size measurement to the cat itself.
+        clip: true
 
         Image {
           id: catImage
@@ -91,7 +97,8 @@ BarWidget {
           width: parent.width
           height: parent.height
           source: Qt.resolvedUrl("assets/cat_" + root.frameIndex + ".png")
-          fillMode: Image.PreserveAspectFit
+          // Crop the empty rows above and below the cat, centred.
+          fillMode: Image.PreserveAspectCrop
           smooth: false
           // Kept as a hidden layer so the effect can sample it as a texture.
           visible: false
