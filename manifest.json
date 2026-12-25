@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "omacat",
   "name": "Omacat",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "author": "JoeJoeflyn",
   "license": "Apache-2.0",
   "description": "A cat that runs faster when your CPU works harder. Inspired by Omacat for Mac.",

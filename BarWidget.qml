@@ -10,9 +10,11 @@ import qs.Ui
 // Idle CPU = slow stroll, high CPU = sprint.
 BarWidget {
   id: root
-  moduleName: "io.github.joejoeflyn.omacat"
+  moduleName: "omacat"
 
   property int cpuPercent: 0
+  property real prevIdle: -1
+  property real prevTotal: -1
   property int frameIndex: 0
   readonly property int frameCount: 5
   readonly property int frameInterval: Math.max(80, 600 - cpuPercent * 5)
@@ -26,6 +28,22 @@ BarWidget {
       var line = lines[i].trim()
       if (line.indexOf("cpu") === 0) {
         var parts = line.split(/\s+/)
+        if (parts.length >= 3) {
+          var idle = Number(parts[1])
+          var total = Number(parts[2])
+          if (isFinite(idle) && isFinite(total) && total > 0) {
+            if (root.prevTotal >= 0 && total > root.prevTotal) {
+              var dTotal = total - root.prevTotal
+              var dIdle = Math.max(0, idle - root.prevIdle)
+              root.prevIdle = idle
+              root.prevTotal = total
+              return Math.max(0, Math.min(100, Math.round((1 - dIdle / dTotal) * 100)))
+            }
+            root.prevIdle = idle
+            root.prevTotal = total
+            return root.cpuPercent
+          }
+        }
         var pct = parseInt(parts[1], 10)
         return isFinite(pct) ? Math.max(0, Math.min(100, pct)) : 0
       }
@@ -38,7 +56,7 @@ BarWidget {
   }
 
   IpcHandler {
-    target: "io.github.joejoeflyn.omacat"
+    target: "omacat"
 
     function refresh(): void {
       root.broadcast("refresh")
@@ -47,7 +65,7 @@ BarWidget {
 
   Process {
     id: statsProc
-    command: ["omarchy-system-stats"]
+    command: ["omarchy-system-stats", "--bar-widget"]
     running: false
     stdout: StdioCollector {
       waitForEnd: true
@@ -69,7 +87,6 @@ BarWidget {
     repeat: true
     running: true
     onTriggered: root.frameIndex = (root.frameIndex + 1) % root.frameCount
-    onIntervalChanged: if (running) restart()
   }
 
   BarIconButton {
